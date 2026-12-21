@@ -83,3 +83,24 @@ $html = ConvertTo-HealthReportHtml -Summary $script:DashboardSummary -Strings $s
 $rows = @($script:CameraRows | Select-Object -First 12 | ForEach-Object { [pscustomobject]@{ Nom = $_.Name; Modele = $_.Model; IP = $_.Address; 'Mot de passe' = 'motdepasse-fictif' } })
 $inv = New-ToolkitHtmlReport -Title 'Inventaire' -Sections @([pscustomobject]@{ Title = 'Cameras'; Rows = $rows; Severity = @(); Sensitive = @('Mot de passe'); Note = '' }) -Strings $script:T -ServerName 'SRV-DEMO'
 [IO.File]::WriteAllText((Join-Path $script:OutCap 'inventaire.html'), $inv, [Text.UTF8Encoding]::new($true))
+
+# Tailles d'ecran : contenu detache de la fenetre (l'ecran du serveur de test ne fait que
+# 1024 x 768), puis mis en page aux dimensions voulues.
+$root = $script:Window.Content
+$script:Window.Content = $null
+$hostBox = [System.Windows.Controls.Border]::new()
+$hostBox.Resources = $script:Window.Resources
+$hostBox.Background = $script:Window.Background
+[System.Windows.Documents.TextElement]::SetFontFamily($hostBox, $script:Window.FontFamily)
+[System.Windows.Documents.TextElement]::SetFontSize($hostBox, 14)
+[System.Windows.Documents.TextElement]::SetForeground($hostBox, $script:Window.Foreground)
+$hostBox.Child = $root
+foreach ($size in @(@(1264, 761), @(1350, 690), @(1077, 560))) {
+    foreach ($page in 'Home', 'Cameras') {
+        Show-Page $page
+        $fake = [pscustomobject]@{ Content = $hostBox; Background = $script:Window.Background }
+        Save-Visual $fake "20-$page-$($size[0])" $size[0] $size[1]
+        [System.Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Action]{}, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        Save-Visual $fake "20-$page-$($size[0])" $size[0] $size[1]
+    }
+}
