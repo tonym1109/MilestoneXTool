@@ -23,6 +23,13 @@ jobs:
           if ('${{ matrix.part }}' -eq 'demarrage') { $a += '-Launcher' }
           & powershell @a
           Get-ChildItem captures | Format-Table Name, Length
+      - name: Copie des captures dans le journal (base64)
+        shell: powershell
+        run: |
+          Get-ChildItem captures -File | ForEach-Object {
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); $n = $_.Name
+            for ($i = 0; $i -lt $b.Length; $i += 4000) { [Console]::Out.WriteLine("@@$n@@" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+          }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
