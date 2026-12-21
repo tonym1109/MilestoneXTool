@@ -1,0 +1,31 @@
+name: Captures de l'interface (audit)
+# Photographie les fenetres sur un vrai Windows, avec des donnees fictives.
+on:
+  push:
+    branches: ['claude/project-thread-ewsdcw']
+    paths: ['tools/audit/**', '.github/workflows/audit-captures.yml']
+permissions:
+  contents: read
+jobs:
+  captures:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [fenetres, demarrage]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Captures
+        shell: powershell
+        run: |
+          $a = @('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', 'tools/audit/Capture-Ui.ps1', '-Out', 'captures')
+          if ('${{ matrix.part }}' -eq 'demarrage') { $a += '-Launcher' }
+          & powershell @a
+          Get-ChildItem captures | Format-Table Name, Length
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-${{ matrix.part }}
+          path: captures/
+          retention-days: 14
