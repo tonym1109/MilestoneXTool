@@ -48,6 +48,29 @@ $data = [pscustomobject]@{
 $script:Settings.backgroundTasks = $false
 $script:Window.Show()
 $script:TaskTimer.Stop()
+if ($env:AUDIT_REAL) {
+    # Mode fidele : la fenetre est vraiment redimensionnee, aucune mise en page forcee.
+    $script:ServerName = 'SRV-DEMO'
+    $script:DashboardSummary = Get-HealthSummary -Data $data -Thresholds $script:Settings.dashboard
+    $script:DashboardData = $data
+    $script:CameraRows = @(Get-CameraViewRows -Data $data -Strings $script:T)
+    $script:DeviceRows = @(Get-DeviceViewRows -Data $data -CameraRows $script:CameraRows -Strings $script:T)
+    Show-DashboardSummary -Summary $script:DashboardSummary -At $now -Seconds 12
+    Update-CameraView; Update-ConnectionView
+    Write-Host "ecran $([System.Windows.SystemParameters]::PrimaryScreenWidth) x $([System.Windows.SystemParameters]::PrimaryScreenHeight)"
+    foreach ($size in @(@(1280, 800), @(1093, 580), @(1000, 560))) {
+        $script:Window.Left = 0; $script:Window.Top = 0
+        $script:Window.Width = $size[0]; $script:Window.Height = $size[1]
+        foreach ($page in 'Home', 'Cameras', 'Exports') {
+            Show-Page $page; Invoke-Pump
+            if ($page -eq 'Cameras') { $C.CamGrid.SelectedIndex = 0; Invoke-Pump
+                Write-Host ("colonnes {0} : {1}" -f $size[0], (($C.CamGrid.Columns | ForEach-Object { [int]$_.ActualWidth }) -join ' ')) }
+            Save-Visual $script:Window "30-$page-$($size[0])"
+        }
+        if ($size[0] -eq 1280) { Show-Page Changes; Invoke-Pump; Save-Visual $script:Window '30-Changes-1280'; Show-Page Exports; $C.PageExports.ScrollToEnd(); Invoke-Pump; Save-Visual $script:Window '30-Exports-bas-1280'; $C.PageExports.ScrollToTop() }
+    }
+    return
+}
 $C.NavHome.IsChecked = $true; Show-Page Home
 Save-Main '01-accueil-avant-analyse'
 $script:DashboardSummary = Get-HealthSummary -Data $data -Thresholds $script:Settings.dashboard
@@ -84,23 +107,3 @@ $rows = @($script:CameraRows | Select-Object -First 12 | ForEach-Object { [pscus
 $inv = New-ToolkitHtmlReport -Title 'Inventaire' -Sections @([pscustomobject]@{ Title = 'Cameras'; Rows = $rows; Severity = @(); Sensitive = @('Mot de passe'); Note = '' }) -Strings $script:T -ServerName 'SRV-DEMO'
 [IO.File]::WriteAllText((Join-Path $script:OutCap 'inventaire.html'), $inv, [Text.UTF8Encoding]::new($true))
 
-# Tailles d'ecran : contenu detache de la fenetre (l'ecran du serveur de test ne fait que
-# 1024 x 768), puis mis en page aux dimensions voulues.
-$root = $script:Window.Content
-$script:Window.Content = $null
-$hostBox = [System.Windows.Controls.Border]::new()
-$hostBox.Resources = $script:Window.Resources
-$hostBox.Background = $script:Window.Background
-[System.Windows.Documents.TextElement]::SetFontFamily($hostBox, $script:Window.FontFamily)
-[System.Windows.Documents.TextElement]::SetFontSize($hostBox, 14)
-[System.Windows.Documents.TextElement]::SetForeground($hostBox, $script:Window.Foreground)
-$hostBox.Child = $root
-foreach ($size in @(@(1264, 761), @(1350, 690), @(1077, 560))) {
-    foreach ($page in 'Home', 'Cameras') {
-        Show-Page $page
-        $fake = [pscustomobject]@{ Content = $hostBox; Background = $script:Window.Background }
-        Save-Visual $fake "20-$page-$($size[0])" $size[0] $size[1]
-        [System.Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([Action]{}, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
-        Save-Visual $fake "20-$page-$($size[0])" $size[0] $size[1]
-    }
-}
