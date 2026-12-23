@@ -38,7 +38,7 @@ $script:PendingUpdate = $PendingUpdate
 # Scripts Core necessaires aux actions : charges ici ET dans le runspace d'arriere-plan
 $script:TaskCoreFiles = @(
     'RequiredModules', 'Initialize-Modules', 'Write-ActivityLog', 'Diagnostics', 'Invoke-PtzPreset',
-    'Settings', 'ExportPresets', 'HealthSummary', 'UiHelpers', 'BackgroundTask', 'CameraSnapshot', 'VmsCompat', 'ParallelRunner', 'TableExport', 'HtmlReport', 'StreamCopy'
+    'Settings', 'ExportPresets', 'HealthSummary', 'UiHelpers', 'BackgroundTask', 'CameraSnapshot', 'CameraPicker', 'VmsCompat', 'ParallelRunner', 'TableExport', 'HtmlReport', 'StreamCopy'
 )
 $script:ActionFiles = @(
     'Get-SnapshotSelected', 'Get-SnapshotAll', 'Get-PtzPresetSnapshot', 'Export-HardwareReport',
@@ -1870,11 +1870,23 @@ $C.SnapshotMode.Add_SelectionChanged({
 # --- Actions (les fonctions sont definies dans src/Actions).
 # Chaque action a une fonction : la carte de la page Exports, la tuile de l'accueil et
 # les boutons de la page Cameras appellent la meme.
+# Cameras des lignes selectionnees sur la page Cameras (en vue Peripheriques : celles du boitier)
+function Get-SelectedCameraIds {
+    if (Test-DeviceView) {
+        $hw = $C.DevGrid.SelectedItem
+        if (-not $hw) { return @() }
+        return @($script:CameraRows | Where-Object { $_.HardwareId -and $_.HardwareId -eq $hw.Id -and $_.StateKey -ne 'Disabled' } | ForEach-Object { "$($_.Id)" })
+    }
+    return @(@($C.CamGrid.SelectedItems) | Where-Object { $_ -and $_.Id } | ForEach-Object { "$($_.Id)" })
+}
+
 function Invoke-SnapshotSelectedAction {
+    # Sans -CameraIds (ou sans ligne selectionnee), l'action ouvre la fenetre de choix
+    param([string[]]$CameraIds = @())
     $snap = Get-SnapshotDateTime; if (-not $snap.Ok) { return }
-    Submit-ToolkitTask -Name $script:T.Act_SnapshotSel -Arguments @{ SnapshotTime = $snap.Time } -Script {
+    Submit-ToolkitTask -Name $script:T.Act_SnapshotSel -Arguments @{ SnapshotTime = $snap.Time; CameraIds = $CameraIds } -Script {
         Get-SnapshotSelected -Config $script:Config -Log $logCallback -Cancel $script:IsCancelled `
-            -SnapshotTime $TaskArgs.SnapshotTime
+            -SnapshotTime $TaskArgs.SnapshotTime -CameraIds $TaskArgs.CameraIds
     }
 }
 
@@ -2046,7 +2058,7 @@ $C.BtnDbReport.Add_Click({   Invoke-ClientReport })
 
 # --- Page Cameras
 $C.BtnCamExport.Add_Click({   Invoke-StandardAction 'Act_ExportHW' 'Export-HardwareReport' })
-$C.BtnCamSnapshot.Add_Click({ Invoke-SnapshotSelectedAction })
+$C.BtnCamSnapshot.Add_Click({ Invoke-SnapshotSelectedAction -CameraIds (Get-SelectedCameraIds) })
 $C.CamFilter.Add_TextChanged({ Update-CameraView })
 foreach ($chip in @($C.ChipAll, $C.ChipOnline, $C.ChipOffline, $C.ChipUnknown, $C.ChipDisabled)) {
     $chip.Add_Checked({ $script:CamSpecialFilter = ''; Update-CameraView })

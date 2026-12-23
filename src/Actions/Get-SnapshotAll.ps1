@@ -71,8 +71,7 @@
         }
         else {
             $count.Errors++
-            $why = if ($r.Error) { $r.Error } else { $status }
-            & $Log ($script:T.SA_LogError -f $name, $why)
+            & $Log ($script:T.SA_LogError -f $name, (Get-SnapshotFailureText $r))
         }
         if ($r.Seconds -ge $script:SnapshotTimeoutSeconds) {
             Write-ActivityLog ("Capture lente : '{0}' ({1:N0} s)" -f $name, $r.Seconds) -Level 'WARN'
