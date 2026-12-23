@@ -38,7 +38,7 @@ Pour en changer :
 | 25.2.21 | `Get-VmsHardware` : nouveau `-EnableFilter`, **par défaut seulement le matériel activé** | Le tableau de bord doit passer `-EnableFilter All` pour garder modèle/IP des caméras désactivées |
 | 25.2.16 | `New-VmsAlarmDefinition` / `Set-VmsAlarmDefinition` : `EnabledBy`/`DisabledBy` corrigés, `SmartMap`/`RelatedMap` plus obligatoires | Alarmes en masse plus fiables à partir de 25.2.16 |
 | 25.2.1 | `-AcceptEula` de `Connect-ManagementServer` / `Connect-Vms` ne fait plus rien ; `Get-MipSdkEula` et `Invoke-MipSdkEula` supprimés | Ne jamais appeler ces deux commandes ; garder `-AcceptEula` est sans danger |
-| 25.1.50 | Télémétrie : nom de commande envoyé une fois par session si activée (voir `about_Telemetry`) | À mentionner aux clients sensibles ; désactivable |
+| 25.1.50 | Télémétrie : nom de commande envoyé une fois par session si activée (voir `about_Telemetry`) | Coupée par l'outil depuis la 5.8.1 (`Disable-ModuleTelemetry`) |
 | 25.1.50 | `Get-AlarmDefinition` devient un alias de `Get-VmsAlarmDefinition` | Utiliser le nom `Vms` |
 | 25.1.39 | **Renommages** (anciens noms = alias avec avertissement) : `Get-LicenseDetails` → `Get-VmsLicenseDetails`, `Get-LicensedProducts` → `Get-VmsLicensedProducts`, `Get-LicenseInfo` → `Get-VmsLicenseInfo`, `Get-LicenseOverview` → `Get-VmsLicenseOverview` | L'outil doit appeler les noms `Vms` (repli sur l'ancien nom avant 25.1.39) |
 | 25.1.39 | **Cassant** : `Invoke-LicenseActivation` et `Get-ValueDisplayName` supprimés | Non utilisés par l'outil |

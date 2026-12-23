@@ -35,6 +35,19 @@ function Add-BundledModulePath {
     $env:PSModulePath = Get-PrefixedModulePath -Current $env:PSModulePath -Prefix $DependenciesPath
 }
 
+function Disable-ModuleTelemetry {
+    <#
+    .SYNOPSIS
+        Coupe les statistiques d'usage que MilestonePSTools envoie par defaut (Azure).
+        A appeler AVANT le chargement du module.
+    .DESCRIPTION
+        Le module lit ses reglages dans les variables d'environnement prefixees VMS_, qui
+        priment sur ses fichiers. La variable ne vaut que pour cette application : le
+        reglage du PC et des autres scripts PowerShell n'est pas touche.
+    #>
+    $env:VMS_ApplicationInsights__Enabled = 'false'
+}
+
 function Import-BundledModule {
     <#
     .SYNOPSIS
@@ -54,6 +67,7 @@ function Import-BundledModule {
         [switch]$NoExtract,
         [string]$KnownPackageError
     )
+    Disable-ModuleTelemetry
     $result = [pscustomobject]@{ Name = $Name; Expected = "$Version"; Version = ''; Source = 'none'
                                  Path = ''; PackageError = ''; Error = '' }
     # Une "erreur" vide ou faite d'espaces n'en est pas une (v5.4.2)

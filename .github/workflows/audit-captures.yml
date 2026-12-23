@@ -1,0 +1,42 @@
+name: Captures de l'interface (audit)
+# Photographie les fenetres sur un vrai Windows, avec des donnees fictives.
+on:
+  push:
+    branches: ['claude/project-thread-ewsdcw']
+    paths: ['tools/audit/**', '.github/workflows/audit-captures.yml']
+permissions:
+  contents: read
+jobs:
+  captures:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [fenetres, demarrage, tailles]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Captures
+        shell: powershell
+        run: |
+          $a = @('-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', 'tools/audit/Capture-Ui.ps1', '-Out', 'captures')
+          if ('${{ matrix.part }}' -eq 'demarrage') { $a += '-Launcher' }
+          if ('${{ matrix.part }}' -eq 'tailles') {
+            $env:AUDIT_REAL = '1'
+            try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { Write-Host "resolution : $_" }
+          }
+          & powershell @a
+          Get-ChildItem captures | Format-Table Name, Length
+      - name: Copie des captures dans le journal (base64)
+        shell: powershell
+        run: |
+          Get-ChildItem captures -File | ForEach-Object {
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)); $n = $_.Name
+            for ($i = 0; $i -lt $b.Length; $i += 4000) { [Console]::Out.WriteLine("@@$n@@" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-${{ matrix.part }}
+          path: captures/
+          retention-days: 14

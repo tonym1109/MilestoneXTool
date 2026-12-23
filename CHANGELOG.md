@@ -1,5 +1,14 @@
 ﻿# Release Notes
 
+## v5.8.1
+> Quatre corrections de l'audit : alarmes en masse, liste des caméras, statistiques d'usage, mots de passe exportés.
+
+- **Alarmes en masse, alarme de test** : avant de créer les alarmes, l'outil en crée une temporaire pour vérifier l'événement choisi. Sa suppression demandait une confirmation que l'outil ne donnait pas. Elle est maintenant supprimée sans question, puis l'outil relit le serveur pour vérifier. Si elle est encore là, il vous donne son nom. À contrôler une fois sur vos serveurs : supprimez les définitions d'alarme dont le nom commence par `__mt_preflight_`.
+- **Alarmes en masse, noms en double** : la confirmation signale les noms déjà présents sur le serveur ou répétés dans la liste. Vous restez libre de continuer.
+- **Liste des caméras** : la colonne du nom est plus large. Un texte trop long se lit en entier au survol, et le nom reste visible quand on fait défiler le tableau sur un petit écran.
+- **Statistiques d'usage** : l'envoi à Azure par le module MilestonePSTools est coupé, dans l'outil seulement.
+- **Mots de passe exportés** : un avertissement s'affiche dès que la case est cochée. Ils sont lisibles dans le fichier HTML malgré le masque.
+
 ## v5.8.0
 > L'outil a maintenant **son icône**, et un lanceur au nom simple : **`MilestoneXTool.bat`**.
 
