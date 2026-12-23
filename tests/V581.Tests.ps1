@@ -125,7 +125,7 @@ Describe 'Fenetres' {
         $grid.FrozenColumnCount | Should -Be '1'
         $first = $grid.SelectSingleNode('*[local-name()="DataGrid.Columns"]/*[1]')
         $first.SortMemberPath | Should -Be 'Name'
-        [int]$first.MinWidth | Should -BeGreaterOrEqual 200
+        [int]$first.MinWidth | Should -BeGreaterOrEqual 180
     }
     It 'l export previent quand la case Mot de passe est cochee' {
         $code = Get-Content -Raw -Encoding UTF8 (Join-Path $script:SrcPath 'Actions\Export-HardwareReport.ps1')

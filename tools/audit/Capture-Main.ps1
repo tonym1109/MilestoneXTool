@@ -1,5 +1,5 @@
 # Charge a la place de Window.ShowDialog() par Capture-Ui.ps1 : meme portee que App.ps1.
-# Donnees entierement FICTIVES.
+# Donnees entierement FICTIVES. Colonnes de la liste : verifiees ici aux trois tailles de fenetre.
 $script:OutCap = $env:AUDIT_OUT
 function Save-Visual {
     param($Window, [string]$Name, [int]$W = 0, [int]$H = 0, [double]$Scale = 1.5)
