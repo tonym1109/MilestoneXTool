@@ -14,7 +14,7 @@ function Show-ExportColumnSelector {
     if (-not $Formats) { $Formats = Get-ToolkitReportFormats -Config @{} }
     # Textes proteges pour le XAML (un & ou un guillemet casserait le chargement)
     $t = @{}
-    foreach ($k in @('EH_DialogTitle', 'EP_Label', 'EP_BtnDelete', 'EP_BtnSave', 'EP_PasswordNote', 'EH_BtnSelectAll',
+    foreach ($k in @('EH_DialogTitle', 'EP_Label', 'EP_BtnDelete', 'EP_BtnSave', 'EP_PasswordNote', 'EH_PasswordWarn', 'EH_BtnSelectAll',
                      'EH_BtnDeselAll', 'EH_SelectCols', 'EH_GrpHardware', 'EH_ChkNom', 'EH_ChkFabricant', 'EH_ChkModele',
                      'EH_ChkIP', 'EH_ChkMAC', 'EH_ChkFirmware', 'EH_ChkServeurRec', 'EH_ChkUser', 'EH_ChkPassword',
                      'EH_GrpFlux', 'EH_ChkCodecRec', 'EH_ChkResRec', 'EH_ChkFpsRec', 'EH_ChkCodecLive', 'EH_ChkResLive',
@@ -87,6 +87,12 @@ function Show-ExportColumnSelector {
                             <CheckBox x:Name="ChkMotDePasse"  Content="$($t.EH_ChkPassword)"   IsChecked="False"
                                       Foreground="{DynamicResource LRedText}"/>
                         </UniformGrid>
+                        <Border x:Name="PasswordWarn" Visibility="Collapsed" Background="{DynamicResource LOrangeBg}"
+                                BorderBrush="{DynamicResource LOrangeBorder}" BorderThickness="1" CornerRadius="6"
+                                Padding="10,8" Margin="0,6,0,2">
+                            <TextBlock Text="$($t.EH_PasswordWarn)" FontSize="13" TextWrapping="Wrap"
+                                       Foreground="{DynamicResource LOrangeText}"/>
+                        </Border>
                     </StackPanel>
                 </Border>
 
@@ -193,6 +199,12 @@ function Show-ExportColumnSelector {
         $chk.FontSize = 13
         $chk.Margin   = [System.Windows.Thickness]::new(0, 5, 8, 5)
     }
+
+    # Mots de passe : l'export reste libre, un avertissement s'affiche tant que la case est
+    # cochee (Checked/Unchecked : vaut aussi pour "Tout cocher" et les prereglages).
+    $passwordWarn = $window.FindName('PasswordWarn')
+    $checkboxes['MotDePasse'].Add_Checked({ $passwordWarn.Visibility = 'Visible' })
+    $checkboxes['MotDePasse'].Add_Unchecked({ $passwordWarn.Visibility = 'Collapsed' })
 
     # Demande a l'utilisateur de choisir le dossier des images de reference.
     # Decoche la case si l'utilisateur annule la selection.
@@ -1209,6 +1221,7 @@ function Export-HardwareReport {
                     -AppVersion "$($Config.appVersion)" -Strings $script:T
                 [System.IO.File]::WriteAllText($htmlPath, $html, [System.Text.UTF8Encoding]::new($true))
                 & $Log ($script:T.HR_LogSaved -f $htmlPath)
+                if ($includePassword) { & $Log ("AVERTISSEMENT: " + $script:T.EH_PasswordWarn) }
                 Register-ActionOutput -Path $htmlPath
             }
             catch {

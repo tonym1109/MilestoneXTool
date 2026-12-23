@@ -49,6 +49,54 @@ $script:AlarmGroupFolderMap = @{
     '69d5a520-576c-4040-9fcc-f4442aa21438' = @('Transaction')                  # Transaction
 }
 
+function Get-AlarmNameConflicts {
+    <#
+    .SYNOPSIS
+        Pure : noms a creer qui existent deja sur le serveur, ou qui reviennent plusieurs
+        fois dans la liste (deux cameras du meme nom). Sans doublon, casse ignoree :
+        XProtect accepte plusieurs alarmes du meme nom, d'ou l'avertissement.
+    #>
+    param(
+        [AllowEmptyCollection()] [string[]]$Planned = @(),
+        [AllowEmptyCollection()] [string[]]$Existing = @()
+    )
+    $known = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($e in $Existing) { if ($e) { [void]$known.Add($e.Trim()) } }
+    $reported = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($p in $Planned) {
+        if (-not $p) { continue }
+        # Add renvoie $false si le nom est deja connu : serveur, ou plus haut dans la liste
+        if (-not $known.Add($p.Trim()) -and $reported.Add($p.Trim())) { $p.Trim() }
+    }
+}
+
+function Remove-PreflightAlarm {
+    <#
+    .SYNOPSIS
+        Supprime l'alarme de test, puis RELIT le serveur pour verifier.
+        Renvoie $true seulement si elle n'y est plus.
+    .DESCRIPTION
+        -Confirm:$false est indispensable : Remove-VmsAlarmDefinition demande sinon une
+        confirmation dans la console, impossible en arriere-plan (l'alarme restait).
+    #>
+    param([Parameter(Mandatory)] [string]$Name)
+    try {
+        Get-VmsAlarmDefinition -ErrorAction Stop | Where-Object { $_.Name -eq $Name } | ForEach-Object {
+            Remove-VmsAlarmDefinition -AlarmDefinition $_ -Confirm:$false -ErrorAction Stop
+        }
+    }
+    catch { Write-ActivityLog "Suppression de l'alarme de test $Name : $($_.Exception.Message)" -Level WARN }
+    try {
+        # Les listes du kit sont gardees en memoire : on force une relecture du serveur
+        (Get-VmsManagementServer).AlarmDefinitionFolder.ClearChildrenCache()
+        return (@(Get-VmsAlarmDefinition -ErrorAction Stop | Where-Object { $_.Name -eq $Name }).Count -eq 0)
+    }
+    catch {
+        Write-ActivityLog "Verification de l'alarme de test $Name impossible : $($_.Exception.Message)" -Level WARN
+        return $false
+    }
+}
+
 function Show-AlarmBuilderDialog {
     [CmdletBinding()]
     # Ouverte sur le fil de la fenetre principale : par defaut, journal de la fenetre
@@ -452,8 +500,26 @@ function New-BulkAlarm {
         $plan.Add(@{ Name = $cfg.Name; Sources = @($cfg.Cameras | ForEach-Object { $_.Path }); Related = @($cfg.Cameras) })
     }
 
+    # --- Noms deja pris : on previent, l'utilisateur decide
+    $message = $script:T.SF_AlarmConfirm -f $plan.Count
+    try {
+        $existingNames = @(Get-VmsAlarmDefinition -ErrorAction Stop | ForEach-Object { "$($_.Name)" })
+        $conflicts = @(Get-AlarmNameConflicts -Planned @($plan | ForEach-Object { "$($_.Name)" }) -Existing $existingNames)
+        if ($conflicts.Count -gt 0) {
+            $sample = @($conflicts | Select-Object -First 5 | ForEach-Object { "  - $_" })
+            if ($conflicts.Count -gt 5) { $sample += '  ...' }
+            $message = ($script:T.AL_DupWarning -f $conflicts.Count, ($sample -join "`n")) + "`n`n" + $message
+            & $Log ("AVERTISSEMENT: " + ($script:T.AL_LogDupNames -f $conflicts.Count, ($conflicts -join ', ')))
+        }
+    }
+    catch {
+        $message = $script:T.AL_DupUnknown + "`n`n" + $message
+        & $Log ("AVERTISSEMENT: " + $script:T.AL_DupUnknown)
+        Write-ActivityLog "Lecture des alarmes existantes : $($_.Exception.Message)" -Level WARN
+    }
+
     # --- Garde-fou : confirmation (ou simulation) AVANT toute ecriture
-    $write = Confirm-ServerChange -Config $Config -Message ($script:T.SF_AlarmConfirm -f $plan.Count) `
+    $write = Confirm-ServerChange -Config $Config -Message $message `
         -ConfirmLabel ($script:T.SF_BtnAlarmConfirm -f $plan.Count)
     if (-not $write) {
         foreach ($p in $plan) { & $Log ($script:T.SF_Simulated -f ($script:T.SF_SimAlarm -f $p.Name)) }
@@ -474,13 +540,11 @@ function New-BulkAlarm {
         return
     }
     finally {
-        # Nettoyage de l'alarme de test (qu'elle ait reussi ou non)
-        try {
-            Get-VmsAlarmDefinition | Where-Object { $_.Name -eq $preflightName } | ForEach-Object {
-                try { Remove-VmsAlarmDefinition -AlarmDefinition $_ -ErrorAction Stop }
-                catch { $_ | Remove-VmsAlarmDefinition -ErrorAction SilentlyContinue }
-            }
-        } catch { Write-ActivityLog "Nettoyage de l'alarme de test impossible : $($_.Exception.Message)" -Level DEBUG }
+        # Nettoyage de l'alarme de test (qu'elle ait reussi ou non) : si elle reste, on le dit
+        if (-not (Remove-PreflightAlarm -Name $preflightName)) {
+            & $Log ("AVERTISSEMENT: " + ($script:T.AL_PreflightLeft -f $preflightName))
+            Show-ToolkitMessage -Text ($script:T.AL_PreflightLeft -f $preflightName) -Title $script:T.AL_Title -Icon Warning | Out-Null
+        }
     }
 
     # --- Creation, a partir du plan calcule plus haut

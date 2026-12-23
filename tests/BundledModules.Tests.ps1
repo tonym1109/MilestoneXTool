@@ -335,6 +335,8 @@ Describe 'Module MilestonePSTools reel (Windows)' {
             $r = Import-BundledModule -Name 'MilestonePSTools' -Version '25.2.61' -DependenciesPath $deps
             $r.Source | Should -Be 'bundled'
             "$((Get-Module MilestonePSTools).Version)" | Should -Be '25.2.61'
+            # v5.8.1 : statistiques d'usage coupees, verifie sur le vrai module
+            (Get-VmsModuleConfig).ApplicationInsights.Enabled | Should -BeFalse
         }
         finally {
             Remove-Module MilestonePSTools -Force -ErrorAction SilentlyContinue

@@ -91,7 +91,7 @@ Show-Page Exports; Invoke-Pump; Save-Visual $script:Window '09-exports-petite-fe
 # Boites de dialogue : une minuterie photographie puis ferme chaque fenetre rattachee
 $script:DlgName = ''
 $tm = [System.Windows.Threading.DispatcherTimer]::new(); $tm.Interval = [TimeSpan]::FromMilliseconds(1200)
-$tm.Add_Tick({ foreach ($w in @($script:Window.OwnedWindows)) { Save-Visual $w $script:DlgName; $w.Close() } })
+$tm.Add_Tick({ foreach ($w in @($script:Window.OwnedWindows)) { $pw = $w.FindName('ChkMotDePasse'); if ($pw) { $pw.IsChecked = $true; $w.UpdateLayout() }; Save-Visual $w $script:DlgName; $w.Close() } })
 $tm.Start()
 $steps = [ordered]@{
     '10-parametres'     = { Show-SettingsWindow -AppRoot $script:AppRoot -Settings $script:Settings -Owner $script:Window }
