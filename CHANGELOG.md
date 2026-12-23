@@ -1,5 +1,12 @@
 ﻿# Release Notes
 
+## v5.8.2
+> Correction urgente : la capture par caméra restait bloquée en attente.
+
+- **Capture - caméra choisie** et **Capture - presets PTZ** : la fenêtre de choix de Milestone s'ouvrait depuis l'arrière-plan et pouvait ne jamais apparaître. L'outil affiche maintenant sa propre liste de caméras à cocher, avec une recherche.
+- **Page Caméras, « Capturer la sélection »** : capture directement les lignes sélectionnées (Ctrl+clic ou Maj+clic pour en prendre plusieurs). Sans sélection, la liste à cocher s'ouvre.
+- **Captures sans image** : une caméra sans enregistrement, ou un serveur injoignable, était annoncée comme « enregistrée » alors qu'aucun fichier n'était créé. L'échec et sa raison s'affichent maintenant.
+
 ## v5.8.0
 > L'outil a maintenant **son icône**, et un lanceur au nom simple : **`MilestoneXTool.bat`**.
 

@@ -278,7 +278,9 @@ function Get-SnapshotWorkScript {
         Element ($Item) : @{ Camera; Recorder; FileName (mode Save) ou FilePath (mode Bytes) }
         Partage ($Shared) : @{ Mode = 'Save'|'Bytes'; Folder; Snap = parametres de
         Get-Snapshot (Behavior, Quality, Timestamp...) ; Tracker = suivi des serveurs lents }
-        Retourne @{ Status = 'Ok' | 'Empty' | 'Recorder'; Path }.
+        Retourne @{ Status = 'Ok' | 'Empty' | 'Recorder'; Path ; Detail = avertissement du module }.
+        Mode Save : Get-Snapshot ne leve pas d'erreur quand il n'y a pas d'image ou que le
+        serveur est injoignable (simple avertissement). On verifie donc que le fichier existe.
     #>
     return {
         param($Item, $Shared)
@@ -291,8 +293,13 @@ function Get-SnapshotWorkScript {
         foreach ($k in $Shared.Snap.Keys) { $p[$k] = $Shared.Snap[$k] }
         if ($Shared.Mode -eq 'Save') {
             $p['Save'] = $true; $p['Path'] = $Shared.Folder; $p['FileName'] = $Item.FileName
-            $Item.Camera | Get-Snapshot @p -ErrorAction Stop | Out-Null
-            return [pscustomobject]@{ Status = 'Ok'; Path = (Join-Path $Shared.Folder $Item.FileName) }
+            $snapWarnings = $null
+            $Item.Camera | Get-Snapshot @p -ErrorAction Stop -WarningAction SilentlyContinue -WarningVariable snapWarnings | Out-Null
+            $file = Join-Path $Shared.Folder $Item.FileName
+            if ((Test-Path -LiteralPath $file) -and (Get-Item -LiteralPath $file).Length -gt 0) {
+                return [pscustomobject]@{ Status = 'Ok'; Path = $file }
+            }
+            return [pscustomobject]@{ Status = 'Empty'; Path = $null; Detail = (@($snapWarnings) -join ' ') }
         }
         $snap = $Item.Camera | Get-Snapshot @p -ErrorAction Stop
         if ($snap -and $snap.Bytes -and $snap.Bytes.Length -gt 0) {
@@ -315,4 +322,17 @@ function Get-SnapshotResultStatus {
     $r = @($Result.Result) | Select-Object -Last 1
     if ($r -and $r.PSObject.Properties['Status']) { return "$($r.Status)" }
     return 'Empty'
+}
+
+function Get-SnapshotFailureText {
+    <#
+    .SYNOPSIS
+        Pourquoi une capture n'a pas donne d'image : l'erreur, sinon l'avertissement du
+        module Milestone, sinon "aucune image enregistree".
+    #>
+    param([AllowNull()] $Result)
+    if ($Result -and $Result.Error) { return "$($Result.Error)" }
+    $r = if ($Result) { @($Result.Result) | Select-Object -Last 1 }
+    if ($r -and $r.PSObject.Properties['Detail'] -and $r.Detail) { return "$($r.Detail)" }
+    return $script:T.SNAP_NoImage
 }

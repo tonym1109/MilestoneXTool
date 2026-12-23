@@ -20,7 +20,7 @@
 
         # Get-Camera n'est plus qu'un alias depuis 24.1.5 : Get-VmsCamera -Id (Guid[], documente)
         # relit les cameras choisies en un seul appel pour avoir leurs presets a jour.
-        $selected = @(Select-Camera | Where-Object { $_.Enabled })
+        $selected = @(Select-ToolkitCamera -Intro $script:T.CP_IntroPtz | Where-Object { $_.Enabled })
         $cameras = $null
         if ($selected.Count -gt 0) {
             [guid[]]$selectedIds = @($selected | ForEach-Object { [guid]"$($_.Id)" })

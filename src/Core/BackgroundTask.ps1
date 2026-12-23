@@ -367,7 +367,7 @@ function Write-ToolkitItemProgress {
 
 # Fenetres de choix autorisees a etre ouvertes par la fenetre principale pour le compte
 # d'une action en arriere-plan (liste fermee : rien d'autre ne peut etre demande)
-$script:ToolkitUiRequestCommands = @('Show-ExportColumnSelector', 'Show-CameraGroupSelector', 'Show-AlarmBuilderDialog')
+$script:ToolkitUiRequestCommands = @('Show-ExportColumnSelector', 'Show-CameraGroupSelector', 'Show-AlarmBuilderDialog', 'Show-CameraPicker')
 
 function Invoke-ToolkitUiRequest {
     <#
