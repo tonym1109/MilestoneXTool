@@ -593,7 +593,7 @@
                                               BorderThickness="0" Background="Transparent" RowHeaderWidth="0"
                                               RowStyle="{DynamicResource LGridRow}" CellStyle="{DynamicResource LGridCell}"
                                               ColumnHeaderStyle="{DynamicResource LColumnHeader}" FrozenColumnCount="1">
-                                        <!-- Le nom garde au moins 186 px et reste visible quand on fait defiler (petits ecrans) ;
+                                        <!-- Le nom garde au moins 182 px et reste visible quand on fait defiler (petits ecrans) ;
                                              un texte trop long finit par ... et s'affiche en entier au survol -->
                                         <DataGrid.Resources>
                                             <Style x:Key="CamText" TargetType="TextBlock">
@@ -602,7 +602,7 @@
                                             </Style>
                                         </DataGrid.Resources>
                                         <DataGrid.Columns>
-                                            <DataGridTextColumn Header="Caméra" Binding="{Binding Name}" SortMemberPath="Name" Width="3*" MinWidth="186" ElementStyle="{StaticResource CamText}"/>
+                                            <DataGridTextColumn Header="Caméra" Binding="{Binding Name}" SortMemberPath="Name" Width="3*" MinWidth="182" ElementStyle="{StaticResource CamText}"/>
                                             <DataGridTemplateColumn Header="État" SortMemberPath="SortRank" Width="122" MinWidth="122">
                                                 <DataGridTemplateColumn.CellTemplate>
                                                     <DataTemplate>
@@ -615,7 +615,7 @@
                                             </DataGridTemplateColumn>
                                             <DataGridTextColumn Header="Modèle" Binding="{Binding Model}" SortMemberPath="Model" Width="*" MinWidth="80" ElementStyle="{StaticResource CamText}"/>
                                             <DataGridTextColumn Header="Adresse IP" Binding="{Binding Address}" SortMemberPath="Address" Width="106" MinWidth="106" ElementStyle="{StaticResource CamText}"/>
-                                            <DataGridTextColumn Header="Serveur" Binding="{Binding Server}" SortMemberPath="Server" Width="*" MinWidth="98" MaxWidth="160" ElementStyle="{StaticResource CamText}"/>
+                                            <DataGridTextColumn Header="Serveur" Binding="{Binding Server}" SortMemberPath="Server" Width="*" MinWidth="104" MaxWidth="160" ElementStyle="{StaticResource CamText}"/>
                                             <DataGridTextColumn Header="Rétention" Binding="{Binding RetentionText}" SortMemberPath="RetentionDays" Width="82" MinWidth="82" ElementStyle="{StaticResource CamText}"/>
                                         </DataGrid.Columns>
                                     </DataGrid>

@@ -107,3 +107,4 @@ $rows = @($script:CameraRows | Select-Object -First 12 | ForEach-Object { [pscus
 $inv = New-ToolkitHtmlReport -Title 'Inventaire' -Sections @([pscustomobject]@{ Title = 'Cameras'; Rows = $rows; Severity = @(); Sensitive = @('Mot de passe'); Note = '' }) -Strings $script:T -ServerName 'SRV-DEMO'
 [IO.File]::WriteAllText((Join-Path $script:OutCap 'inventaire.html'), $inv, [Text.UTF8Encoding]::new($true))
 
+
